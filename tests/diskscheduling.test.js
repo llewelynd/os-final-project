@@ -101,6 +101,11 @@ test('average stays exact for five full-disk movements at the largest supported 
   assert.equal(out.averageMovement, max);
 });
 
+test('ordinary fractional average uses a single floating-point division', () => {
+  const out = Disk.run('FCFS', [25, 25, 25, 25, 25, 25, 25], 0, 25);
+  assert.equal(out.averageMovement, 25 / 7);
+});
+
 for (const [name, args, field] of [
   ['unknown algorithm', ['LOOK', [1], 1, 2], 'algorithm'],
   ['missing queue', ['FCFS', null, 1, 2], 'requests'],

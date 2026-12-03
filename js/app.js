@@ -85,6 +85,9 @@
       var d = document.createElement('div');
       d.className = 'seg' + (s.pid === 'IDLE' ? ' idle' : '');
       d.style.flex = (s.end - s.start) + ' 0 0';
+      // Reserve space for clock labels even when a very short interval follows a long idle period.
+      var digits = String(s.start).length + (i === out.gantt.length - 1 ? String(total).length + 1 : 0);
+      d.style.minWidth = 'max(36px, ' + (digits + 1) + 'ch)';
       if (s.pid !== 'IDLE') d.classList.add('c' + colors[s.pid]);
       d.textContent = s.pid;
       d.title = s.pid + ': ' + s.start + ' to ' + s.end;

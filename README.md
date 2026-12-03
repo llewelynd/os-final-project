@@ -82,7 +82,7 @@ python3 -m http.server 8000    # then visit http://localhost:8000
 
 **CSV format**
 
-Use a header row followed by one process per line. Try the included `sample/processes.csv`.
+Use one process per line. The optional header is `Process ID,Arrival,Burst`. The importer accepts whitespace, UTF-8 BOM, Windows or Unix line endings, and quoted fields. It validates the entire file before replacing the table. Try the included `sample/processes.csv`.
 
 ```csv
 Process ID,Arrival,Burst
@@ -98,6 +98,7 @@ P4,9,4
 - Arrival time is a whole number, 0 or more.
 - Burst time is a whole number greater than 0.
 - Time quantum (Round Robin only) is a whole number greater than 0.
+- Clock values and completion times must be safe integers. The simulator supports up to 10,000 distinct Gantt intervals per run. A larger Round Robin quantum can reduce the number of intervals.
 
 ### Page replacement
 
@@ -117,7 +118,7 @@ P4,9,4
 
 **Input rules**
 
-- Pages are whole numbers, 0 or more, up to 100 pages per string.
+- Pages are non-negative safe integers, up to 100 pages per string.
 - Frames is a whole number from 1 to 10.
 
 ### Disk scheduling
@@ -180,10 +181,13 @@ Requires [Node.js](https://nodejs.org). Run from the project root:
 node tests/algorithms.test.js          # scheduling algorithms
 node tests/pagereplacement.test.js     # page replacement algorithms
 node tests/diskscheduling.test.js      # disk paths, metrics, ties, boundaries and validation
+node tests/invariants.test.js          # 2,000 fixed-seed policy runs against independent checks
 node backend_demo.js                   # console examples for all three modules
 ```
 
 The algorithm modules contain no DOM code and work in both the browser and Node, so the UI, the demo, and the tests all run the same logic.
+
+To run the browser regressions, start a local HTTP server from this directory and open `/tests/browser.html`. The harness exercises the actual simulator in an iframe and prints a result for each case. The application itself also runs directly from `index.html`. The [QA report](TEST_REPORT.md) records the tested browsers, independent calculations, fixes, and limitations.
 
 ## Project Structure
 
@@ -204,7 +208,11 @@ os-final-project/
 ├── tests/
 │   ├── algorithms.test.js
 │   ├── pagereplacement.test.js
-│   └── diskscheduling.test.js
+│   ├── diskscheduling.test.js
+│   ├── invariants.test.js
+│   ├── browser.html
+│   └── browser-checks.js
+├── TEST_REPORT.md            # Test outcomes and defense guide
 └── backend_demo.js           # Console demo of all three modules
 ```
 

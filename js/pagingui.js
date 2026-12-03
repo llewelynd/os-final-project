@@ -135,7 +135,11 @@
       tr.appendChild(first);
       [x.o.faults, x.o.hits, pct(x.o.faultRatio), pct(x.o.hitRatio)].forEach(function (v) { tr.appendChild(el('td', '', v)); });
       tr.tabIndex = 0; tr.title = 'Show the frame trace for ' + FULL[x.a];
-      var pick = function () { renderCompare(refs, n, x.a); renderTrace(x.a, refs, n); };
+      var pick = function () {
+        Array.from(body.rows).forEach(function (row) { row.classList.toggle('sel', row === tr); });
+        $('pg-algo').value = x.a;
+        renderTrace(x.a, refs, n);
+      };
       tr.onclick = pick; tr.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
       body.appendChild(tr);
     });

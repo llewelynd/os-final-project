@@ -43,6 +43,7 @@
     });
     function mean(k) {
       var total = results.reduce(function (s, r) { return s + BigInt(r[k]); }, 0n);
+      if (total <= Number.MAX_SAFE_INTEGER) return Number(total) / results.length;
       var count = BigInt(results.length);
       return Number(total / count) + Number(total % count) / results.length;
     }

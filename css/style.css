@@ -952,8 +952,8 @@ td:first-child {
 .disk-segment { stroke: var(--wine); stroke-width: 2; fill: none }
 .disk-turn { stroke: var(--wine); stroke-width: 2; stroke-dasharray: 4 2; fill: none }
 .disk-track-label { fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4; stroke-linejoin: round }
-.disk-visit { transition: opacity .2s ease }
-.disk-visit.pending { opacity: .22 }
+.disk-visit, .disk-segment { transition: opacity .2s ease }
+.disk-visit.pending, .disk-segment.pending { opacity: .22 }
 .disk-trace :last-child:is(th, td) { text-align: left; min-width: 15ch }
 .disk-pick { font: inherit; color: inherit; border: 0; background: transparent; padding: 4px; cursor: pointer }
 #disk-comparison .badge { display: inline-block }

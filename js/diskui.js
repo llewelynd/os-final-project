@@ -92,14 +92,17 @@
     const arrow = svgNode(defs, 'marker', {id: 'disk-arrow', viewBox: '0 0 8 8', refX: 4, refY: 4,
       markerWidth: 5, markerHeight: 5, orient: 'auto'});
     svgNode(arrow, 'path', {d: 'M0 0 L8 4 L0 8 Z', fill: 'var(--wine)'});
+    // Paint the whole path beneath its annotations, including the line leaving a boundary.
+    const lines = svgNode(svg, 'g', {});
     markers = out.path.map((track, i) => {
       const step = out.steps[i - 1], px = x(track), py = y(i);
       const group = svgNode(svg, 'g', {class: 'disk-visit'});
       svgNode(group, 'title', {}, i ? 'Step ' + i + ' · ' + action(out, step) : 'Initial head at ' + track);
+      let segment;
       if (step) {
         const prev = x(step.from);
         const points = [[prev, y(i - 1)], [(prev + px) / 2, py - 16], [px, py]];
-        svgNode(group, 'polyline', {points: points.map(pair => pair.join(',')).join(' '),
+        segment = svgNode(lines, 'polyline', {points: points.map(pair => pair.join(',')).join(' '),
           class: 'disk-segment', 'marker-mid': 'url(#disk-arrow)'});
       }
       svgNode(group, 'text', {x: 4, y: py + 4}, i);
@@ -112,7 +115,7 @@
       const alignLeft = px > (left + right) / 2;
       svgNode(group, 'text', {x: px + (alignLeft ? -12 : 12), y: py + 4,
         'text-anchor': alignLeft ? 'end' : 'start', class: 'disk-track-label'}, i ? track : 'Start ' + track);
-      return group;
+      return { group, segment };
     });
     updatePosition(position);
   }
@@ -125,7 +128,10 @@
 
   function updatePosition(next, follow = false) {
     position = next;
-    markers.forEach((marker, i) => marker.classList.toggle('pending', i > next));
+    markers.forEach(({group, segment}, i) => {
+      group.classList.toggle('pending', i > next);
+      if (segment) segment.classList.toggle('pending', i > next);
+    });
     const step = result.steps[next - 1];
     get('position').textContent = 'Step ' + next + ' of ' + result.steps.length + ' · Track ' + result.path[next] +
       (step ? ' · ' + action(result, step) : (result.boundaryEvents[0]?.step === 0 ? ' · Reverse at the initial boundary.' : ' · Initial head'));
@@ -133,7 +139,7 @@
     get('next').disabled = next === result.steps.length;
     if (follow && markers[next]) {
       const box = get('chart'), bounds = box.getBoundingClientRect();
-      const row = markers[next].getBoundingClientRect();
+      const row = markers[next].group.getBoundingClientRect();
       if (row.bottom > bounds.bottom) box.scrollTop += row.bottom - bounds.bottom + 12;
       else if (row.top < bounds.top) box.scrollTop -= bounds.top - row.top + 12;
     }

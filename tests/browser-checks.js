@@ -117,7 +117,7 @@
     click('pg-compare');
     const row=all('#pg-summary tbody tr')[1];
     row.focus();key(row,' ');
-    equal(doc.activeElement,all('#pg-summary tbody tr')[1]);
+    ok(doc.activeElement === all('#pg-summary tbody tr')[1], 'comparison row replaced');
     ok(doc.activeElement.classList.contains('sel'), 'focus lost on selection');
   });
   await test('UI09 disk comparison, service order, plot, labels, trace and boundaries', () => {
@@ -129,6 +129,9 @@
       if(i<3)all('#disk-compare-rows button')[i].click();else set('disk-direction','right');
       equal(all('#disk-chart .disk-track-label').map(n=>Number(n.textContent.replace('Start ',''))),path);
       equal(all('#disk-chart .disk-point').length,8);equal(all('#disk-chart .disk-turn').length,i>=2?1:0);
+      const lastLine=all('#disk-chart .disk-segment').at(-1);
+      ok(lastLine.compareDocumentPosition(all('#disk-chart .disk-track-label')[0]) & win.Node.DOCUMENT_POSITION_FOLLOWING,
+        'travel lines must paint below track labels');
       const xs=all('#disk-chart .disk-origin,#disk-chart .disk-point,#disk-chart .disk-turn').map(n=>n.hasAttribute('cx')?+n.getAttribute('cx'):+n.getAttribute('x')+8);
       const grid=all('#disk-chart .disk-grid'), lo=+grid[0].getAttribute('x1'), hi=+grid.at(-1).getAttribute('x1');
       ok(path.every((track,j)=>Math.abs(xs[j]-(lo+track/199*(hi-lo)))<0.01),'track coordinates');
@@ -140,6 +143,7 @@
   await test('UI10 disk playback progression, pause, replay and single stepping', async () => {
     click('disk-replay');click('disk-play');equal(id('disk-play').textContent,'Play');
     click('disk-next');ok(id('disk-position').textContent.startsWith('Step 1 '),'next');click('disk-prev');
+    equal(all('#disk-chart .disk-segment.pending').length,all('#disk-chart .disk-segment').length);
     ok(id('disk-position').textContent.startsWith('Step 0 '),'previous');click('disk-play');
     for(let i=0;i<40 && id('disk-position').textContent.startsWith('Step 0 ');i++) await sleep(50);
     click('disk-play');ok(!id('disk-position').textContent.startsWith('Step 0 '),'play stalled');
@@ -175,6 +179,14 @@
   });
   await test('UI17 quoted CSV ID and escaped quote',async ()=>{
     await upload(heading+'"A, ""first""",0,3');equal(inputRows(),[['A, "first"','0','3']]);click('reset');click('run');
+  });
+  await test('UI18 long Gantt clock labels fit without overlap',async ()=>{
+    await upload(heading+'A,9007199254740990,1');click('run');
+    const bounds=all('#gantt .t').map(n=>n.getBoundingClientRect());
+    try {
+      equal(bounds.length,3);
+      ok(bounds.every((r,i)=>!i || r.left>=bounds[i-1].right),'adjacent Gantt clock labels overlap');
+    } finally { click('reset');click('run'); }
   });
   for (const width of [320,375,768,1024,1440,1920]) {
     await test('LAY'+width+' three populated tabs and tab indicator',async ()=>{

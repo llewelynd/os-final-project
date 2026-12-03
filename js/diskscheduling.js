@@ -96,7 +96,8 @@
       algorithm, initialHead, maxTrack, direction: algorithm === 'SCAN' ? direction : null,
       requests: requests.slice(), serviceOrder, path, steps, boundaryEvents, finalHead: head,
       serviced: serviceOrder.length, totalMovement: exactTotal(total),
-      averageMovement: Number(total / count) + Number(total % count) / serviceOrder.length
+      averageMovement: total <= Number.MAX_SAFE_INTEGER ? Number(total) / serviceOrder.length
+        : Number(total / count) + Number(total % count) / serviceOrder.length
     };
   }
 
