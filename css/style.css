@@ -112,8 +112,8 @@ h1 {
 .tabs {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: min(100%, 380px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 570px);
   padding: 3px;
   margin-bottom: 20px;
   background: #efede7;
@@ -126,7 +126,7 @@ h1 {
   top: 3px;
   bottom: 3px;
   left: 3px;
-  width: calc(50% - 3px);
+  width: calc((100% - 6px) / 3);
   background: var(--card);
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(43, 42, 46, .12);
@@ -135,6 +135,10 @@ h1 {
 
 .tabs[data-active=paging]::before {
   transform: translateX(100%)
+}
+
+.tabs[data-active=disk]::before {
+  transform: translateX(200%)
 }
 
 .tab {
@@ -178,13 +182,14 @@ h1 {
 
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   min-width: 0
 }
 
 @media(max-width:900px) {
   .split {
-    grid-template-columns: 1fr
+    grid-template-columns: minmax(0, 1fr)
   }
 
   .page {
@@ -913,6 +918,54 @@ td:first-child {
 
 .trace.dense td.fault::before {
   content: "F"
+}
+
+/* Disk settings, head path and execution trace */
+.disk-form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 10px 14px
+}
+
+.disk-queue { grid-column: 1 / -1 }
+.disk-queue .note { margin: 0 }
+#disk-view .card, #disk-results { min-width: 0 }
+#disk-view .stack { grid-template-columns: minmax(0, 1fr) }
+#disk-view .stat { min-width: 0; overflow-wrap: anywhere }
+#disk-view select.bad { border-color: var(--err); background-color: var(--err-t) }
+#disk-view select:disabled, .disk-playback button:disabled { opacity: .55; cursor: default }
+.disk-order { overflow-wrap: anywhere; line-height: 1.8 }
+.disk-order strong { margin-right: 8px }
+.key .disk-start, .disk-origin { background: var(--wine); fill: var(--wine); border-radius: 50% }
+.key .disk-request, .disk-point {
+  background: var(--sage-t);
+  fill: var(--sage-t);
+  border: 2px solid var(--sage-d);
+  stroke: var(--sage-d);
+  stroke-width: 2;
+  border-radius: 50%
+}
+.key .disk-boundary { border: 2px dashed var(--wine); border-radius: 2px }
+#disk-chart { max-height: 480px; overflow: auto; border-block: 1px solid var(--line); padding-block: 6px }
+#disk-chart svg { display: block; margin-inline: auto; overflow: visible; font: 12px var(--body); fill: var(--muted) }
+.disk-grid { stroke: var(--line) }
+.disk-segment { stroke: var(--wine); stroke-width: 2; fill: none }
+.disk-turn { stroke: var(--wine); stroke-width: 2; stroke-dasharray: 4 2; fill: none }
+.disk-track-label { fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4; stroke-linejoin: round }
+.disk-visit { transition: opacity .2s ease }
+.disk-visit.pending { opacity: .22 }
+.disk-trace :last-child:is(th, td) { text-align: left; min-width: 15ch }
+.disk-pick { font: inherit; color: inherit; border: 0; background: transparent; padding: 4px; cursor: pointer }
+#disk-comparison .badge { display: inline-block }
+@media(max-width:900px) {
+  .disk-form { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media(max-width:520px) {
+  .tab { padding-inline: 3px; font-size: .79rem }
+  .disk-form { grid-template-columns: minmax(0, 1fr) }
+  #disk-view .card { padding: 16px }
+  #disk-view .stat { padding: 10px }
+  #disk-view .stat b { font-size: 1.35rem }
 }
 
 @media(prefers-reduced-motion:reduce) {

@@ -9,6 +9,11 @@
 
   // Shared simulation loop; victim(ctx) returns the slot index to evict when all frames are full.
   function simulate(refs, nFrames, hooks) {
+    if (!Number.isInteger(nFrames) || nFrames < 1 || nFrames > 10) throw new RangeError('Frames must be a whole number from 1 to 10.');
+    if (!Array.isArray(refs) || !refs.length || refs.length > 100) throw new RangeError('Enter between 1 and 100 page references.');
+    for (var ref of refs) {
+      if (!Number.isSafeInteger(ref) || ref < 0) throw new RangeError('Pages must be non-negative safe whole numbers.');
+    }
     var slots = [], steps = [], faults = 0, i, s;
     for (s = 0; s < nFrames; s++) slots.push(null);
     var state = hooks.init(nFrames);

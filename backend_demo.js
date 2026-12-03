@@ -1,5 +1,4 @@
-// Backend console demo: runs the non-preemptive algorithms on hard-coded process sets
-// and prints the Gantt chart, per-process CT/TAT/WT, and averages. No GUI needed.
+// Console demo for CPU scheduling, page replacement, and disk scheduling.
 // Run from the project root with:  node backend_demo.js
 const S = require('./js/algorithms.js');
 
@@ -48,4 +47,18 @@ for (const a of ['FIFO', 'LRU', 'OPT']) {
   for (let f = 0; f < 3; f++) console.log(`Frame${f + 1}: ` + o.steps.map(s => (s.frames[f] === null ? '-' : String(s.frames[f])).padStart(2)).join(' '));
   console.log('Result: ' + o.steps.map(s => (s.hit ? 'H' : 'F').padStart(2)).join(' '));
   console.log(`Faults = ${o.faults}  Hits = ${o.hits}  Fault ratio = ${(o.faultRatio * 100).toFixed(1)}%`);
+}
+
+// ---- Disk scheduling ----
+const Disk = require('./js/diskscheduling.js');
+const queue = [98, 183, 37, 122, 14, 124, 65, 67];
+console.log('\nDisk scheduling | head 53 | tracks 0–199 | queue ' + queue.join(', '));
+for (const [algorithm, direction] of [['FCFS'], ['SSTF'], ['SCAN', 'left'], ['SCAN', 'right']]) {
+  const out = Disk.run(algorithm, queue, 53, 199, direction);
+  console.log('\n' + [algorithm, direction].filter(Boolean).join(' '));
+  console.log('Head path: ' + out.path.map((track, i) =>
+    track + (out.boundaryEvents.some(event => event.step === i) ? ' (boundary turn)' : '')).join(' → '));
+  console.log('Service order: ' + out.serviceOrder.join(', '));
+  console.log('Distances: ' + out.steps.map(step => step.distance).join(' + '));
+  console.log(`${out.serviced} serviced | ${out.totalMovement} tracks | ${out.averageMovement} tracks per request`);
 }

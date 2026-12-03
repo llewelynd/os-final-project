@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CPU Scheduling &amp; Page Replacement</title>
+  <title>OS Simulator | CPU Scheduling, Page Replacement &amp; Disk Scheduling</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -14,14 +14,15 @@
   <header class="top">
     <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     <div>
-      <h1>CPU Scheduling &amp; Page Replacement</h1>
-      <p class="lede">See how an operating system shares the processor and manages memory. Run an algorithm, then follow every step.</p>
+      <h1>CPU Scheduling, Page Replacement &amp; Disk Scheduling</h1>
+      <p class="lede">Follow each decision as an operating system schedules processes, replaces memory pages, and serves disk requests.</p>
     </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Simulator" data-active="sched">
     <button id="tab-sched" class="tab" role="tab" aria-selected="true" aria-controls="sched-view">CPU Scheduling</button>
     <button id="tab-paging" class="tab" role="tab" aria-selected="false" aria-controls="paging-view" tabindex="-1">Page Replacement</button>
+    <button id="tab-disk" class="tab" role="tab" aria-selected="false" aria-controls="disk-view" tabindex="-1">Disk Scheduling</button>
   </nav>
 
   <section id="sched-view" class="view" role="tabpanel" aria-labelledby="tab-sched">
@@ -110,11 +111,85 @@
       </article>
     </div>
   </section>
+  <section id="disk-view" class="view" role="tabpanel" aria-labelledby="tab-disk" hidden>
+    <div class="stack">
+      <form id="disk-settings" class="card">
+        <h2>Settings</h2>
+        <div class="disk-form">
+          <div class="field"><label for="disk-algorithm">Algorithm</label>
+            <select id="disk-algorithm">
+              <option value="FCFS">First-Come, First-Served (FCFS)</option>
+              <option value="SSTF">Shortest Seek Time First (SSTF)</option>
+              <option value="SCAN">SCAN (Elevator)</option>
+            </select></div>
+          <div class="field"><label for="disk-head">Initial head position</label>
+            <input id="disk-head" type="text" inputmode="numeric" value="53"></div>
+          <div class="field"><label for="disk-maxTrack">Maximum track (inclusive)</label>
+            <input id="disk-maxTrack" type="text" inputmode="numeric" value="199"></div>
+          <div class="field"><label for="disk-direction">SCAN direction</label>
+            <select id="disk-direction" disabled><option value="left">Left (toward 0)</option><option value="right">Right (toward maximum)</option></select></div>
+          <div class="field disk-queue"><label for="disk-requests">Request queue</label>
+            <input id="disk-requests" type="text" value="98, 183, 37, 122, 14, 124, 65, 67" aria-describedby="disk-hint">
+            <small id="disk-hint" class="note">Enter up to 100 tracks separated by spaces or commas. Tracks start at 0.</small></div>
+        </div>
+        <div id="disk-msg" class="msg" role="alert"></div>
+        <div class="actions main">
+          <button type="submit" class="btn primary">Run</button>
+          <button type="button" id="disk-compare" class="btn secondary">Compare All Three</button>
+          <button type="button" id="disk-example" class="btn secondary">Load Example</button>
+          <button type="button" id="disk-reset" class="btn text">Reset</button>
+        </div>
+      </form>
+
+      <article id="disk-comparison" class="card" hidden>
+        <h2>Algorithm comparison</h2>
+        <p class="runline">Select an algorithm to inspect its path and execution steps.</p>
+        <div class="scroll"><table class="data cmp" aria-label="Disk algorithm comparison">
+          <thead><tr><th>Algorithm</th><th>Serviced</th><th>Total tracks</th><th>Tracks per request</th><th>Final head</th></tr></thead>
+          <tbody id="disk-compare-rows"></tbody>
+        </table></div>
+        <p class="note">FCFS preserves arrival order and can cross the disk repeatedly. SSTF reduces the next move by choosing the nearest request. New arrivals could starve distant requests in a dynamic workload. SCAN serves tracks in sweep order, but reaching the boundary can add travel.</p>
+      </article>
+
+      <div id="disk-empty" class="empty">Run a simulation to see the disk head path and movement totals.</div>
+      <div id="disk-results" class="stack" hidden>
+        <article class="card hero">
+          <div class="head"><h2>Disk head path</h2><span id="disk-chip" class="chip"></span></div>
+          <div id="disk-stats" class="stats four"></div>
+          <p class="disk-order"><strong>Service order</strong> <span id="disk-order"></span></p>
+          <ul class="legend">
+            <li class="key"><i class="disk-start"></i>Initial head</li>
+            <li class="key"><i class="disk-request"></i>Request</li>
+            <li class="key"><i class="disk-boundary"></i>Boundary turn</li>
+          </ul>
+          <div id="disk-chart" class="scroll" tabindex="0" role="region" aria-label="Scrollable disk head path"></div>
+          <div class="actions disk-playback" role="group" aria-label="Path playback">
+            <button id="disk-play" class="btn secondary sm">Play</button>
+            <button id="disk-prev" class="btn secondary sm">Previous step</button>
+            <button id="disk-next" class="btn secondary sm">Next step</button>
+            <button id="disk-replay" class="btn text sm">Replay</button>
+          </div>
+          <p id="disk-position" class="note"></p>
+          <p id="disk-scan-note" class="note" hidden>SCAN visits the physical boundary before reversing when requests remain on the other side. The head stops as soon as the queue is empty.</p>
+        </article>
+        <article class="card">
+          <h2>Execution steps</h2>
+          <div class="scroll"><table class="data disk-trace" aria-label="Disk execution steps">
+            <thead><tr><th>Step</th><th>From</th><th>To</th><th>Distance</th><th>Cumulative</th><th>Action</th></tr></thead>
+            <tbody id="disk-steps"></tbody>
+          </table></div>
+          <p class="note">Distance is the absolute difference between tracks. Average movement is total distance divided by requests serviced. An unrequested boundary visit adds distance only.</p>
+        </article>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script src="js/algorithms.js"></script>
 <script src="js/pagereplacement.js"></script>
 <script src="js/app.js"></script>
 <script src="js/pagingui.js"></script>
+<script src="js/diskscheduling.js"></script>
+<script src="js/diskui.js"></script>
 </body>
 </html>

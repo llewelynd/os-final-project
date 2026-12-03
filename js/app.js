@@ -33,31 +33,40 @@
     errs.forEach(function (e) { var d = document.createElement('div'); d.textContent = e; box.appendChild(d); });
   }
 
-  function isInt(s) { return /^\d+$/.test(String(s).trim()); }
+  function wholeNumber(s) { return /^\d+$/.test(s.trim()) ? Number(s) : NaN; }
+
+  function readProcess(values, seen, errors, label, inputs) {
+    var p = { pid: values[0].trim(), at: wholeNumber(values[1]), bt: wholeNumber(values[2]) };
+    var issues = Scheduler.processErrors(p, seen);
+    seen.add(p.pid);
+    ['pid', 'at', 'bt'].forEach(function (field, i) {
+      if (issues[field]) errors.push(label + issues[field]);
+      if (inputs) {
+        inputs[i].classList.toggle('bad', Boolean(issues[field]));
+        inputs[i].setAttribute('aria-invalid', String(Boolean(issues[field])));
+      }
+    });
+    return p;
+  }
 
   function readInput() {
-    var errs = [], procs = [], seen = {};
+    var errs = [], procs = [], seen = new Set();
     Array.prototype.forEach.call(tbody.rows, function (tr, i) {
       var inputs = tr.querySelectorAll('input');
-      var pid = inputs[0].value.trim(), at = inputs[1].value, bt = inputs[2].value, label = 'Row ' + (i + 1) + ': ';
-      var bad = [false, false, false];
-      if (!pid) { errs.push(label + 'Process ID is required.'); bad[0] = true; }
-      else if (pid.toUpperCase() === 'IDLE') { errs.push(label + '"IDLE" is reserved. Use another Process ID.'); bad[0] = true; }
-      else if (seen[pid]) { errs.push(label + 'Process ID "' + pid + '" is already used.'); bad[0] = true; }
-      seen[pid] = true;
-      if (!isInt(at)) { errs.push(label + 'Arrival time must be a whole number, 0 or more.'); bad[1] = true; }
-      if (!isInt(bt) || Number(bt) <= 0) { errs.push(label + 'Burst time must be a whole number greater than 0.'); bad[2] = true; }
-      inputs.forEach(function (el, k) { el.classList.toggle('bad', bad[k]); });
-      if (!bad[0] && !bad[1] && !bad[2]) procs.push({ pid: pid, at: Number(at), bt: Number(bt) });
+      var values = Array.from(inputs, function (input) { return input.value; });
+      procs.push(readProcess(values, seen, errs, 'Row ' + (i + 1) + ': ', inputs));
     });
     if (!tbody.rows.length) errs.push('Add at least one process.');
-    var q = $('quantum').value;
-    if ($('algo').value === 'RR' && (!isInt(q) || Number(q) <= 0)) errs.push('Time quantum must be a whole number greater than 0.');
+    var q = wholeNumber($('quantum').value);
+    var invalid = $('algo').value === 'RR' && (!Number.isSafeInteger(q) || q < 1);
+    $('quantum').classList.toggle('bad', invalid);
+    $('quantum').setAttribute('aria-invalid', String(invalid));
+    if (invalid) errs.push('Time quantum must be a positive safe whole number.');
     return { procs: procs, errs: errs };
   }
 
   function colorMap(procs) {
-    var m = {};
+    var m = Object.create(null);
     procs.forEach(function (p, i) { m[p.pid] = i % 10; }); // index into the .c0-.c9 palette in CSS
     return m;
   }
@@ -115,15 +124,34 @@
   }
 
   function parseCsv(text) {
-    var rows = text.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean)
-      .map(function (l) { return l.split(',').map(function (c) { return c.trim(); }); });
-    if (rows.length && !isInt(rows[0][1] || '')) rows.shift(); // skip header
+    var rows = [], seen = new Set(), errors = [], firstRecord = true;
+    text.split(/\r?\n/).forEach(function (line, i) {
+      if (!line.trim()) return;
+      // One record per line; quoted IDs can contain commas and doubled quotes.
+      var cell = /\s*(?:"((?:[^"]|"")*)"|([^",]*))\s*(,|$)/y;
+      var values = [], more = true;
+      while (more) {
+        var m = cell.exec(line);
+        if (!m) throw new Error('CSV line ' + (i + 1) + ' contains a malformed field.');
+        values.push((m[1] === undefined ? m[2] : m[1].replace(/""/g, '"')).trim());
+        more = m[3] === ',';
+      }
+      if (values.length !== 3) throw new Error('CSV line ' + (i + 1) + ' must contain Process ID, Arrival, and Burst.');
+      var header = firstRecord && values.map(function (v) { return v.toLowerCase(); }).join(',') === 'process id,arrival,burst';
+      firstRecord = false;
+      if (header) return;
+      rows.push(readProcess(values, seen, errors, 'CSV line ' + (i + 1) + ': '));
+    });
+    if (!rows.length) errors.push('The CSV file has no process rows. Use columns: Process ID, Arrival, Burst.');
+    if (errors.length) throw new Error(errors.join('\n'));
     return rows;
   }
 
   $('algo').onchange = function () {
     var rr = this.value === 'RR';
     $('quantum').disabled = !rr;
+    $('quantum').classList.remove('bad');
+    $('quantum').removeAttribute('aria-invalid');
     if (!rr) $('quantum').value = '';
   };
   $('add').onclick = function () { addRow(); };
@@ -134,15 +162,18 @@
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function () {
-      var rows = parseCsv(String(reader.result));
-      if (!rows.length) { showErrors(['The CSV file has no process rows. Use columns: Process ID, Arrival, Burst.']); }
-      else {
-        tbody.innerHTML = '';
-        rows.forEach(function (r) { addRow(r[0], r[1], r[2]); });
-        showErrors([]); clearResults();
+      try {
+        var rows = parseCsv(String(reader.result));
+        tbody.replaceChildren();
+        rows.forEach(function (r) { addRow(r.pid, r.at, r.bt); });
+        showErrors([]);
+        clearResults();
+      } catch (error) {
+        showErrors(error.message.split('\n'));
       }
       input.value = '';
     };
+    reader.onerror = function () { showErrors(['The CSV file could not be read.']); input.value = ''; };
     reader.readAsText(file);
   };
   $('run').onclick = function () {
@@ -150,7 +181,9 @@
     showErrors(r.errs);
     if (r.errs.length) { clearResults(); return; }
     var algo = $('algo').value, q = Number($('quantum').value);
-    var out = Scheduler.run(algo, r.procs, q);
+    var out;
+    try { out = Scheduler.run(algo, r.procs, q); }
+    catch (error) { showErrors([error.message]); clearResults(); return; }
     // the label comes from the same values that were passed to the scheduler
     var label = { FCFS: 'First-Come, First-Served', SJF: 'Shortest-Job-First', RR: 'Round Robin \u00b7 quantum ' + q }[algo];
     renderGantt(out, r.procs, label);

@@ -5,7 +5,7 @@
   var NAMES = { FIFO: 'FIFO', LRU: 'LRU', OPT: 'Optimal' };
   var MAX_REFS = 100;
 
-  var TABS = ['sched', 'paging'];
+  var TABS = ['sched', 'paging', 'disk'];
   function selectTab(name) {
     document.querySelector('.tabs').dataset.active = name;
     TABS.forEach(function (t) {
@@ -18,8 +18,10 @@
   TABS.forEach(function (t, i) {
     $('tab-' + t).onclick = function () { selectTab(t); };
     $('tab-' + t).onkeydown = function (e) { // arrow keys move between tabs
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      var n = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+      var moves = { ArrowLeft: (i + TABS.length - 1) % TABS.length, ArrowRight: (i + 1) % TABS.length, Home: 0, End: TABS.length - 1 };
+      if (!Object.prototype.hasOwnProperty.call(moves, e.key)) return;
+      e.preventDefault();
+      var n = TABS[moves[e.key]];
       selectTab(n); $('tab-' + n).focus();
     };
   });
@@ -37,8 +39,8 @@
     if (!tokens.length) errs.push('Enter at least one page in the reference string.');
     else if (tokens.length > MAX_REFS) errs.push('Reference string is limited to ' + MAX_REFS + ' pages.');
     else {
-      var bad = tokens.filter(function (t) { return !/^\d+$/.test(t); });
-      if (bad.length) errs.push('Pages must be whole numbers, 0 or more. Invalid: ' + bad.slice(0, 5).join(', ') + '.');
+      var bad = tokens.filter(function (t) { return !/^\d+$/.test(t) || !Number.isSafeInteger(Number(t)); });
+      if (bad.length) errs.push('Pages must be non-negative safe whole numbers. Invalid: ' + bad.slice(0, 5).join(', ') + '.');
       else refs = tokens.map(Number);
     }
     $('pg-frames').classList.toggle('bad', /Frames/.test(errs.join()));
