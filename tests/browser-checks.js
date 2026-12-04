@@ -122,7 +122,7 @@
   });
   await test('UI09 disk comparison, service order, plot, labels, trace and boundaries', () => {
     click('tab-disk');click('disk-reset');ok(id('disk-direction').disabled,'direction enabled');
-    click('disk-compare');equal(matrix('#disk-compare-rows tr').map(r=>r.slice(1)),[['8','640','80.00','67'],['8','236','29.50','183'],['8','236','29.50','183']]);
+    click('disk-compare');equal(matrix('#disk-compare-rows tr').map(r=>r.slice(1)),[['8','640','80.00','640 ms','80 ms','67'],['8','236','29.50','236 ms','29.5 ms','183'],['8','236','29.50','236 ms','29.5 ms','183']]);
     equal(all('#disk-compare-rows tr.best').length,2);
     const paths=[[53,98,183,37,122,14,124,65,67],[53,65,67,37,14,98,122,124,183],[53,37,14,0,65,67,98,122,124,183],[53,65,67,98,122,124,183,199,37,14]];
     paths.forEach((path,i)=>{
@@ -138,7 +138,7 @@
       let sum=0; matrix('#disk-steps tr').forEach((row,j)=>{const d=Math.abs(path[j+1]-path[j]);sum+=d;equal(row.slice(0,5).map(Number),[j+1,path[j],path[j+1],d,sum]);});
       equal(id('disk-order').textContent,path.slice(1).filter(t=>t!==0 && t!==199).join(' → '));
     });
-    equal(matrix('#disk-compare-rows tr')[2].slice(1),['8','331','41.38','14']);
+    equal(matrix('#disk-compare-rows tr')[2].slice(1),['8','331','41.38','331 ms','41.375 ms','14']);
   });
   await test('UI10 disk playback progression, pause, replay and single stepping', async () => {
     click('disk-replay');click('disk-play');equal(id('disk-play').textContent,'Play');
@@ -218,4 +218,3 @@
   await test('UI14 no runtime exceptions during interactions',()=>equal(runtimeErrors,[]));
   results.dataset.done='true';
 })().catch(error=>{const box=document.getElementById('results');box.textContent+='FAIL harness '+error.stack;box.dataset.done='true';});
-
