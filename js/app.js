@@ -49,7 +49,7 @@
     return p;
   }
 
-  function readInput() {
+  function readInput(forceQuantum) {
     var errs = [], procs = [], seen = new Set();
     Array.prototype.forEach.call(tbody.rows, function (tr, i) {
       var inputs = tr.querySelectorAll('input');
@@ -58,7 +58,7 @@
     });
     if (!tbody.rows.length) errs.push('Add at least one process.');
     var q = wholeNumber($('quantum').value);
-    var invalid = $('algo').value === 'RR' && (!Number.isSafeInteger(q) || q < 1);
+    var invalid = (forceQuantum || $('algo').value === 'RR') && (!Number.isSafeInteger(q) || q < 1);
     $('quantum').classList.toggle('bad', invalid);
     $('quantum').setAttribute('aria-invalid', String(invalid));
     if (invalid) errs.push('Time quantum must be a positive safe whole number.');
@@ -119,7 +119,55 @@
     });
   }
 
+  var comparing = false;
+  var LABELS = { FCFS: 'First-Come, First-Served', SJF: 'Shortest-Job-First', RR: 'Round Robin' };
+
+  function labelFor(algo, q) { return algo === 'RR' ? LABELS.RR + ' \u00b7 quantum ' + q : LABELS[algo]; }
+
+  function show(algo, procs, q) {
+    var out = Scheduler.run(algo, procs, q);
+    renderGantt(out, procs, labelFor(algo, q));
+    renderMetrics(out);
+  }
+
+  function renderComparison(procs, q, selected) {
+    var rows = ['FCFS', 'SJF', 'RR'].map(function (a) { return { a: a, o: Scheduler.run(a, procs, q) }; });
+    var min = Math.min.apply(null, rows.map(function (x) { return x.o.avgWt; }));
+    var body = $('sched-compare-rows');
+    body.innerHTML = '';
+    rows.forEach(function (x) {
+      var tr = document.createElement('tr'), first = document.createElement('td');
+      first.textContent = labelFor(x.a, q);
+      if (x.o.avgWt === min) {
+        tr.className = 'best';
+        var badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'Lowest waiting';
+        first.appendChild(badge);
+      }
+      tr.appendChild(first);
+      [x.o.avgTat.toFixed(2), x.o.avgWt.toFixed(2), x.o.gantt[x.o.gantt.length - 1].end].forEach(function (v) {
+        var td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+      });
+      tr.classList.toggle('sel', x.a === selected);
+      tr.tabIndex = 0; tr.title = 'Show the schedule for ' + LABELS[x.a];
+      var pick = function () {
+        Array.from(body.rows).forEach(function (row) { row.classList.toggle('sel', row === tr); });
+        $('algo').value = x.a;
+        syncQuantum();
+        show(x.a, procs, q);
+      };
+      tr.onclick = pick;
+      tr.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+      body.appendChild(tr);
+    });
+    $('sched-comparison').hidden = false;
+  }
+
+  function syncQuantum() {
+    $('quantum').disabled = !comparing && $('algo').value !== 'RR';
+  }
+
   function clearResults() {
+    $('sched-comparison').hidden = true;
     $('gantt').className = 'gantt empty';
     $('gantt').textContent = 'Run a simulation to see the schedule.';
     document.querySelector('#metrics tbody').innerHTML = '<tr><td colspan="6" class="empty">No results yet.</td></tr>';
@@ -152,7 +200,8 @@
 
   $('algo').onchange = function () {
     var rr = this.value === 'RR';
-    $('quantum').disabled = !rr;
+    comparing = false;
+    syncQuantum();
     $('quantum').classList.remove('bad');
     $('quantum').removeAttribute('aria-invalid');
     if (!rr) $('quantum').value = '';
@@ -180,6 +229,7 @@
     reader.readAsText(file);
   };
   $('run').onclick = function () {
+    comparing = false; syncQuantum();
     var r = readInput();
     showErrors(r.errs);
     if (r.errs.length) { clearResults(); return; }
@@ -188,10 +238,20 @@
     try { out = Scheduler.run(algo, r.procs, q); }
     catch (error) { showErrors([error.message]); clearResults(); return; }
     // the label comes from the same values that were passed to the scheduler
-    var label = { FCFS: 'First-Come, First-Served', SJF: 'Shortest-Job-First', RR: 'Round Robin \u00b7 quantum ' + q }[algo];
-    renderGantt(out, r.procs, label);
+    $('sched-comparison').hidden = true;
+    renderGantt(out, r.procs, labelFor(algo, q));
     renderMetrics(out);
   };
+  $('compare').onclick = function () {
+    comparing = true; syncQuantum();
+    var r = readInput(true);
+    showErrors(r.errs);
+    if (r.errs.length) { clearResults(); $('quantum').focus(); return; }
+    var algo = $('algo').value, q = Number($('quantum').value);
+    try { renderComparison(r.procs, q, algo); show(algo, r.procs, q); }
+    catch (error) { showErrors([error.message]); clearResults(); }
+  };
+  $('example').onclick = function () { $('reset').onclick(); $('run').onclick(); };
   $('reset').onclick = function () {
     tbody.innerHTML = '';
     DEFAULTS.forEach(function (d) { addRow(d[0], d[1], d[2]); });

@@ -178,5 +178,7 @@
     showErrors([]); clearResults();
   };
 
+  $('pg-example').onclick = function () { $('pg-reset').onclick(); $('pg-run').onclick(); };
+
   $('pg-run').onclick(); // open with a real trace on screen
 })();

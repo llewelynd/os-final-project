@@ -173,10 +173,8 @@
     const stats = get('stats');
     stats.replaceChildren();
     for (const [title, value, detail] of [
-      ['Total movement', out.totalMovement, 'tracks'],
-      ['Average movement', average(out), 'tracks per request'],
-      ['Total seek time', fmt(out.totalSeekTime) + ' ms', fmt(out.seekTimePerTrack) + ' ms per track'],
-      ['Average seek time', fmt(out.averageSeekTime) + ' ms', 'per request'],
+      ['Total tracks', out.totalMovement, 'tracks crossed'],
+      ['Total seek time', fmt(out.totalSeekTime) + ' ms', out.totalMovement + ' tracks × ' + fmt(out.seekTimePerTrack) + ' ms'],
       ['Requests serviced', out.serviced + ' / ' + out.requests.length, 'serviced / total'],
       ['Head position', out.initialHead + ' → ' + out.finalHead, 'initial → final']
     ]) {
@@ -188,7 +186,7 @@
     get('steps').replaceChildren();
     for (const step of out.steps) {
       const row = element('tr');
-      for (const value of [step.step, step.from, step.to, step.distance, step.cumulative, fmt(step.seekTime) + ' ms', fmt(step.cumulativeSeekTime) + ' ms', action(out, step)]) {
+      for (const value of [step.step, step.from, step.to, step.distance, fmt(step.seekTime) + ' ms', action(out, step)]) {
         row.append(element('td', value));
       }
       get('steps').append(row);
@@ -216,7 +214,7 @@
         first.append(element('span', 'Least movement', 'badge'));
       }
       row.append(first);
-      for (const value of [out.serviced, out.totalMovement, average(out), fmt(out.totalSeekTime) + ' ms', fmt(out.averageSeekTime) + ' ms', out.finalHead]) row.append(element('td', value));
+      for (const value of [out.serviced, out.totalMovement, fmt(out.totalSeekTime) + ' ms', out.finalHead]) row.append(element('td', value));
       function select() {
         for (const other of body.rows) {
           other.classList.toggle('sel', other === row);
