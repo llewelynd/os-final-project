@@ -138,3 +138,19 @@ test('comparison validates SCAN direction for any selected algorithm', () => {
   assert.ok(Disk.validate('FCFS', [0], 0, 1, '', true).direction);
   assert.deepEqual(Disk.validate('FCFS', [0], 0, 1), {});
 });
+
+test('seek time scales movement by the per-track cost', () => {
+  const out = Disk.run('FCFS', [98, 183, 37, 122, 14, 124, 65, 67], 53, 199, null, 0.5);
+  assert.equal(out.totalSeekTime, 320);
+  assert.equal(out.averageSeekTime, 40);
+  assert.equal(out.steps[0].seekTime, 22.5);
+  assert.equal(out.steps.at(-1).cumulativeSeekTime, 320);
+  assert.equal(Disk.run('SSTF', queue.slice(), 53, 199).totalSeekTime, 236);
+});
+
+test('seek time per track is validated', () => {
+  for (const bad of [0, -1, NaN, Infinity, 1e7]) {
+    assert.ok(Disk.validate('FCFS', [1], 0, 10, null, false, bad).seekTime);
+  }
+  assert.throws(() => Disk.run('FCFS', [1], 0, 10, null, 0), RangeError);
+});
