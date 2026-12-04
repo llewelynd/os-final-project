@@ -1,6 +1,6 @@
 /* Scheduling algorithms. Pure functions, no DOM access.
  * Input:  procs = [{pid, at, bt}]  (integers)
- * Output: { gantt: [{pid, start, end}], results: [{pid, at, bt, ct, tat, wt}], avgTat, avgWt }
+ * Output: { gantt: [{pid, start, end}], results: [{pid, at, bt, ct, tat, wt}], avgTat, avgWt, cpuUtilization }
  * Idle time is a gantt entry with pid === "IDLE". Results keep input order. */
 (function (root) {
   'use strict';
@@ -47,7 +47,10 @@
       var count = BigInt(results.length);
       return Number(total / count) + Number(total % count) / results.length;
     }
-    return { gantt: gantt, results: results, avgTat: mean('tat'), avgWt: mean('wt') };
+    var busyTime = results.reduce(function (sum, process) { return sum + process.bt; }, 0);
+    var elapsedTime = gantt[gantt.length - 1].end;
+    return { gantt: gantt, results: results, avgTat: mean('tat'), avgWt: mean('wt'),
+      cpuUtilization: busyTime / elapsedTime * 100 };
   }
 
   // Shared non-preemptive loop; pick() chooses from the ready list.

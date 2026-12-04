@@ -112,9 +112,10 @@
     var a = $('averages');
     a.hidden = false;
     a.innerHTML = '';
-    [['Average turnaround', out.avgTat], ['Average waiting', out.avgWt]].forEach(function (x) {
+    [['Average turnaround', out.avgTat.toFixed(2)], ['Average waiting', out.avgWt.toFixed(2)],
+      ['CPU utilization', out.cpuUtilization.toFixed(2) + '%']].forEach(function (x) {
       var d = document.createElement('div'), b = document.createElement('b'), l = document.createElement('span');
-      d.className = 'stat'; l.className = 'lab'; b.textContent = x[1].toFixed(2); l.textContent = x[0];
+      d.className = 'stat'; l.className = 'lab'; b.textContent = x[1]; l.textContent = x[0];
       d.appendChild(l); d.appendChild(b); a.appendChild(d);
     });
   }
@@ -144,7 +145,8 @@
         first.appendChild(badge);
       }
       tr.appendChild(first);
-      [x.o.avgTat.toFixed(2), x.o.avgWt.toFixed(2), x.o.gantt[x.o.gantt.length - 1].end].forEach(function (v) {
+      [x.o.avgTat.toFixed(2), x.o.avgWt.toFixed(2), x.o.gantt[x.o.gantt.length - 1].end,
+        x.o.cpuUtilization.toFixed(2) + '%'].forEach(function (v) {
         var td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
       });
       tr.classList.toggle('sel', x.a === selected);

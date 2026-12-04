@@ -174,7 +174,7 @@
     stats.replaceChildren();
     for (const [title, value, detail] of [
       ['Total tracks', out.totalMovement, 'tracks crossed'],
-      ['Total seek time', fmt(out.totalSeekTime) + ' ms', out.totalMovement + ' tracks × ' + fmt(out.seekTimePerTrack) + ' ms'],
+      ['Total seek time', fmt(out.totalSeekTime) + ' ms', out.totalMovement + ' tracks × ' + out.seekTimePerTrack + ' ms/track'],
       ['Requests serviced', out.serviced + ' / ' + out.requests.length, 'serviced / total'],
       ['Head position', out.initialHead + ' → ' + out.finalHead, 'initial → final']
     ]) {

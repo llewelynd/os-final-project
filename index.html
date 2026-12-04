@@ -62,7 +62,7 @@
       <article id="sched-comparison" class="card" hidden>
         <h2>Algorithm comparison</h2>
         <div class="scroll"><table class="data cmp" aria-label="CPU algorithm comparison">
-          <thead><tr><th>Algorithm</th><th>Avg turnaround</th><th>Avg waiting</th><th>Finish time</th></tr></thead>
+          <thead><tr><th>Algorithm</th><th>Avg turnaround</th><th>Avg waiting</th><th>Finish time</th><th>CPU utilization</th></tr></thead>
           <tbody id="sched-compare-rows"></tbody>
         </table></div>
         <p class="note">Select a row to show its schedule and metrics below.</p>
@@ -80,7 +80,8 @@
             <thead><tr><th>Process</th><th>Arrival</th><th>Burst</th><th>Completion</th><th>Turnaround</th><th>Waiting</th></tr></thead>
             <tbody><tr><td colspan="6" class="empty">No results yet.</td></tr></tbody>
           </table></div>
-          <div id="averages" class="stats two" hidden></div>
+          <div id="averages" class="stats cpu-stats" hidden></div>
+          <p class="note">CPU utilization = (sum of burst times ÷ elapsed time) × 100%. Elapsed time runs from clock 0 to the last completion, including idle periods.</p>
           <p class="note">Turnaround = completion &minus; arrival. Waiting = turnaround &minus; burst.</p>
         </article>
     </div>
@@ -168,6 +169,7 @@
         <article class="card hero">
           <div class="head"><h2>Disk head path</h2><span id="disk-chip" class="chip"></span></div>
           <div id="disk-stats" class="stats four"></div>
+          <p class="note">Total seek time (ms) = total head movement (tracks) × time per track (ms/track).</p>
           <p class="disk-order"><strong>Service order</strong> <span id="disk-order"></span></p>
           <ul class="legend">
             <li class="key"><i class="disk-start"></i>Initial head</li>

@@ -713,8 +713,8 @@ td:first-child {
   margin-top: 0;
 }
 
-.stats.two {
-  grid-template-columns: repeat(2, 1fr);
+.cpu-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
 }
 
 @media (max-width: 760px) {
@@ -736,7 +736,7 @@ td:first-child {
   transform: translateY(-2px);
 }
 
-.stats.two .stat {
+.cpu-stats .stat {
   box-shadow: none;
   background: #f6f4ef;
 }
