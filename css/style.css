@@ -923,11 +923,12 @@ td:first-child {
 /* Disk settings, head path and execution trace */
 .disk-form {
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(220px, 1.5fr) repeat(4, minmax(0, 1fr));
   gap: 10px 14px
 }
 
 .disk-queue { grid-column: 1 / -1 }
+#disk-stats.stats.four { grid-template-columns: repeat(3, 1fr) }
 .disk-queue .note { margin: 0 }
 #disk-view .card, #disk-results { min-width: 0 }
 #disk-view .stack { grid-template-columns: minmax(0, 1fr) }
