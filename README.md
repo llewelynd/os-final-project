@@ -169,9 +169,9 @@ Results are deterministic, so the same input always gives the same chart.
 
 ### Disk scheduling API
 
-`DiskScheduling.run(algorithm, requests, initialHead, maxTrack, direction)` is available in the browser and through `require('./js/diskscheduling.js')` in Node. Use `'FCFS'`, `'SSTF'`, or `'SCAN'`. SCAN requires `'left'` or `'right'`. The module validates its inputs and works on a copy of the queue.
+`DiskScheduling.run(algorithm, requests, initialHead, maxTrack, direction, seekPerTrack = 1)` is available in the browser and through `require('./js/diskscheduling.js')` in Node. Use `'FCFS'`, `'SSTF'`, or `'SCAN'`. SCAN requires `'left'` or `'right'`. The module validates its inputs and works on a copy of the queue.
 
-The result includes the original queue, service order, full head path, movement steps, boundary turns, and metrics. Each request step identifies its zero-based original queue index. Boundary-only steps carry a null index. Whole-number distances and cumulative totals stay exact, using a `BigInt` for a sum above the safe integer range. The interface rounds average movement to two decimal places. All disk distances are measured in tracks.
+The result includes the original queue, service order, full head path, movement steps, boundary turns, and metrics. Each request step identifies its zero-based original queue index. Boundary-only steps carry a null index. Whole-number distances and cumulative totals stay exact, using a `BigInt` for a sum above the safe integer range. The interface rounds average movement to two decimal places. All disk distances are measured in tracks. Seek time is distance times `seekPerTrack` (ms, default 1): the result adds `totalSeekTime`, `averageSeekTime`, and per-step `seekTime` / `cumulativeSeekTime`.
 
 ## Testing
 
