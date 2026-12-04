@@ -3,7 +3,7 @@
   'use strict';
   const get = name => document.getElementById('disk-' + name);
   const algorithms = ['FCFS', 'SSTF', 'SCAN'];
-  const fields = ['algorithm', 'requests', 'head', 'maxTrack', 'direction'];
+  const fields = ['algorithm', 'requests', 'head', 'maxTrack', 'seekTime', 'direction'];
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let comparing = false, result = null, position = 0, timer = null;
   let chartWidth = 0, markers = [];
@@ -17,6 +17,14 @@
 
   function readNumber(token) {
     return /^\d+$/.test(token.trim()) ? Number(token) : NaN;
+  }
+
+  function readDecimal(token) {
+    return /^(\d+\.?\d*|\.\d+)$/.test(token.trim()) ? Number(token) : NaN;
+  }
+
+  function fmt(value) {
+    return String(Math.round(value * 1000) / 1000);
   }
 
   function feedback(errors) {
@@ -167,6 +175,8 @@
     for (const [title, value, detail] of [
       ['Total movement', out.totalMovement, 'tracks'],
       ['Average movement', average(out), 'tracks per request'],
+      ['Total seek time', fmt(out.totalSeekTime) + ' ms', fmt(out.seekTimePerTrack) + ' ms per track'],
+      ['Average seek time', fmt(out.averageSeekTime) + ' ms', 'per request'],
       ['Requests serviced', out.serviced + ' / ' + out.requests.length, 'serviced / total'],
       ['Head position', out.initialHead + ' → ' + out.finalHead, 'initial → final']
     ]) {
@@ -178,7 +188,7 @@
     get('steps').replaceChildren();
     for (const step of out.steps) {
       const row = element('tr');
-      for (const value of [step.step, step.from, step.to, step.distance, step.cumulative, action(out, step)]) {
+      for (const value of [step.step, step.from, step.to, step.distance, step.cumulative, fmt(step.seekTime) + ' ms', fmt(step.cumulativeSeekTime) + ' ms', action(out, step)]) {
         row.append(element('td', value));
       }
       get('steps').append(row);
@@ -206,7 +216,7 @@
         first.append(element('span', 'Least movement', 'badge'));
       }
       row.append(first);
-      for (const value of [out.serviced, out.totalMovement, average(out), out.finalHead]) row.append(element('td', value));
+      for (const value of [out.serviced, out.totalMovement, average(out), fmt(out.totalSeekTime) + ' ms', fmt(out.averageSeekTime) + ' ms', out.finalHead]) row.append(element('td', value));
       function select() {
         for (const other of body.rows) {
           other.classList.toggle('sel', other === row);
@@ -242,15 +252,16 @@
     syncDirection();
     const algorithm = get('algorithm').value;
     const requests = get('requests').value.split(/[\s,]+/).filter(Boolean).map(readNumber);
+    const seek = readDecimal(get('seekTime').value);
     const args = [requests, readNumber(get('head').value), readNumber(get('maxTrack').value), get('direction').value];
-    const errors = DiskScheduling.validate(algorithm, ...args, compare);
+    const errors = DiskScheduling.validate(algorithm, ...args, compare, seek);
     feedback(errors);
     if (Object.keys(errors).length) {
       clearResults();
       get(Object.keys(errors)[0]).focus();
       return;
     }
-    const outputs = (compare ? algorithms : [algorithm]).map(name => DiskScheduling.run(name, ...args));
+    const outputs = (compare ? algorithms : [algorithm]).map(name => DiskScheduling.run(name, ...args, seek));
     if (compare) renderComparison(outputs);
     else get('comparison').hidden = true;
     render(outputs.find(out => out.algorithm === algorithm));
@@ -260,7 +271,7 @@
   get('compare').onclick = () => simulate(true);
   get('algorithm').onchange = () => { comparing = false; syncDirection(); clearResults(); feedback({}); };
   get('direction').onchange = () => { if (comparing) simulate(true); else clearResults(); };
-  for (const field of ['requests', 'head', 'maxTrack']) get(field).oninput = clearResults;
+  for (const field of ['requests', 'head', 'maxTrack', 'seekTime']) get(field).oninput = clearResults;
   get('example').onclick = () => {
     const algorithm = get('algorithm').value;
     get('settings').reset();
