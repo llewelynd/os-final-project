@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  function validate(algorithm, requests, head, maxTrack, direction, compare = false) {
+  function validate(algorithm, requests, head, maxTrack, direction, compare = false, seekPerTrack = 1) {
     const errors = {};
     const validMax = Number.isSafeInteger(maxTrack) && maxTrack > 0;
     if (!['FCFS', 'SSTF', 'SCAN'].includes(algorithm)) errors.algorithm = 'Choose FCFS, SSTF, or SCAN.';
@@ -22,6 +22,9 @@
           break;
         }
       }
+    }
+    if (typeof seekPerTrack !== 'number' || !Number.isFinite(seekPerTrack) || seekPerTrack <= 0 || seekPerTrack > 1e6) {
+      errors.seekTime = 'Seek time per track must be a positive number up to 1,000,000 ms.';
     }
     if ((algorithm === 'SCAN' || compare) && !['left', 'right'].includes(direction)) {
       errors.direction = 'Choose left or right for SCAN.';
@@ -66,8 +69,13 @@
     return visits.concat(remaining);
   }
 
-  function run(algorithm, requests, initialHead, maxTrack, direction) {
-    const errors = validate(algorithm, requests, initialHead, maxTrack, direction);
+  // Seek time is distance times a constant per-track cost (ms); rounded to hide float noise.
+  function ms(value) {
+    return Math.round(value * 1e6) / 1e6;
+  }
+
+  function run(algorithm, requests, initialHead, maxTrack, direction, seekPerTrack = 1) {
+    const errors = validate(algorithm, requests, initialHead, maxTrack, direction, false, seekPerTrack);
     if (Object.keys(errors).length) throw new RangeError(Object.values(errors).join(' '));
     const pending = requests.map((track, requestIndex) => ({ track, requestIndex }));
     const schedule = { FCFS: fcfs, SSTF: sstf, SCAN: scan }[algorithm];
@@ -87,6 +95,7 @@
       if (visit.reverses) boundaryEvents.push({ step: i + 1, track: to });
       return {
         step: i + 1, from, to, distance, cumulative: exactTotal(total),
+        seekTime: ms(distance * seekPerTrack), cumulativeSeekTime: ms(Number(total) * seekPerTrack),
         kind: visit.requestIndex === null ? 'boundary' : 'request',
         requestIndex: visit.requestIndex, reverses: Boolean(visit.reverses)
       };
@@ -94,6 +103,9 @@
     const count = BigInt(serviceOrder.length);
     return {
       algorithm, initialHead, maxTrack, direction: algorithm === 'SCAN' ? direction : null,
+      seekTimePerTrack: seekPerTrack,
+      totalSeekTime: ms(Number(total) * seekPerTrack),
+      averageSeekTime: ms(Number(total) * seekPerTrack / serviceOrder.length),
       requests: requests.slice(), serviceOrder, path, steps, boundaryEvents, finalHead: head,
       serviced: serviceOrder.length, totalMovement: exactTotal(total),
       averageMovement: total <= Number.MAX_SAFE_INTEGER ? Number(total) / serviceOrder.length
