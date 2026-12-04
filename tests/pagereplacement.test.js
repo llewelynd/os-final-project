@@ -32,4 +32,36 @@ assert.strictEqual(o.steps[3].replaced, 2);
 assert.strictEqual(PR.fifo([1, 1, 1], 1).faults, 1);
 assert.strictEqual(PR.run('OPT', R, 3).faults, 9);
 assert.throws(() => PR.run('NOPE', R, 3));
-console.log('All page replacement tests passed.');
+console.log('Legacy page replacement assertions passed.');
+
+const { test } = require('node:test');
+const refs13 = [7,0,1,2,0,3,0,4,2,3,0,3,2];
+for(const [name,frames,flags,victims,hits] of [
+  ['FIFO','7-- 70- 701 201 201 231 230 430 420 423 023 023 023','FFFFHFFFFFFHH','---7-012304--',3],
+  ['LRU', '7-- 70- 701 201 201 203 203 403 402 432 032 032 032','FFFFHFHFFFFHH','---7-1-2304--',4],
+  ['OPT', '7-- 70- 701 201 201 203 203 243 243 243 203 203 203','FFFFHFHFHHFHH','---7-1-0--4--',6]
+]){
+  test(name+' independent 13-reference trace',()=>{
+    const out=PR.run(name,refs13,3);
+    assert.strictEqual(out.steps.map(st=>st.frames.map(n=>n??'-').join('')).join(' '),frames);
+    assert.strictEqual(out.steps.map(st=>st.hit?'H':'F').join(''),flags);
+    assert.strictEqual(out.steps.map(st=>st.replaced??'-').join(''),victims);
+    assert.deepStrictEqual([out.hits,out.faults,out.hitRatio,out.faultRatio],[hits,13-hits,hits/13,(13-hits)/13]);
+  });
+}
+test('invalid pages, references and frame counts fail at every API',()=>{
+  for(const fn of [PR.fifo,PR.lru,PR.optimal]){
+    for(const refs of [null,[],Array(101).fill(1),[NaN],[-1],['text'],[1.5],[2**53],Array(1)]) assert.throws(()=>fn(refs,3),RangeError);
+    for(const frames of [0,11,-1,2.5,NaN,'3',Infinity]) assert.throws(()=>fn([1],frames),RangeError);
+  }
+});
+test('single page, one frame, spare capacity, 100 references, maximum safe page',()=>{
+  for(const algo of ['FIFO','LRU','OPT']){
+    for(const [refs,n,faults] of [[[Number.MAX_SAFE_INTEGER],1,1],[[1,1,2,2,1],1,3],[[1,2,3],10,3],[Array(100).fill(3),10,1]]){
+      const out=PR.run(algo,refs,n);assert.strictEqual(out.faults,faults);assert.strictEqual(out.steps.length,refs.length);
+    }
+  }
+});
+test('OPT breaks never-used-again ties by lowest frame index',()=>{
+  assert.deepStrictEqual(PR.optimal([1,2,3,4],2).steps.map(st=>st.replaced),[null,null,1,3]);
+});
